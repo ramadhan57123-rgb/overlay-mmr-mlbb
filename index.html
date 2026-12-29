@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<!-- saved from url=(0056)file:///C:/Users/Windows/Downloads/overlay-mmr-mlbb.html -->
-<html lang="id"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-
+<html lang="id">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overlay MMR Hero MLBB</title>
 <style>
@@ -9,7 +9,7 @@
 :root{--latar:#14213d;--emas:#ffc43d;--teks:#fff;--naik:#4ade80;--turun:#ff5d6c}
 *{box-sizing:border-box;margin:0}
 body{background:transparent;color:var(--teks);font-family:'Chakra Petch',sans-serif;padding:10px}
-#kartu{position:relative;width:420px;background:var(--latar);border-left:8px solid var(--emas);padding:12px 16px;clip-path:polygon(0 0,100% 0,100% 75%,94% 100%,0 100%)}
+#kartu{position:relative;width:420px;max-width:100%;background:var(--latar);border-left:8px solid var(--emas);padding:12px 16px;clip-path:polygon(0 0,100% 0,100% 75%,94% 100%,0 100%)}
 #atas,#bawah{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 #hero{font-size:24px;font-weight:700}
 #sesi{font-size:15px}
@@ -19,100 +19,101 @@ body{background:transparent;color:var(--teks);font-family:'Chakra Petch',sans-se
 #bar{height:8px;background:#ffffff2b;margin:4px 0}
 #isi{height:100%;width:0;background:var(--emas);transition:width .8s}
 #target{font-size:14px}
-#panel{display:none;width:420px;margin-top:10px;padding:12px;background:#222;font-size:14px}
+#kontrol{display:flex;gap:7px;width:420px;max-width:100%;margin-top:8px}
+button{font-family:inherit;font-weight:700;border:0;border-radius:6px;padding:8px 10px;cursor:pointer;touch-action:manipulation}
+#kontrol button{flex:1;font-size:13px}
+#menang{background:#16864a;color:#fff}
+#kalah{background:#b83243;color:#fff}
+#bukaPanel{background:#263b5c;color:#fff;flex:0 0 42px!important}
+#panel{display:none;width:420px;max-width:100%;margin-top:8px;padding:12px;background:#14213d;border:1px solid #ffc43d;border-radius:8px;font-size:14px}
 #panel.buka{display:block}
-label{display:flex;justify-content:space-between;margin-bottom:6px}
-input{width:200px;font:inherit;padding:3px}
-button{font:inherit;padding:5px 10px;margin:4px 4px 0 0;cursor:pointer}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+input{width:190px;max-width:55%;font:inherit;padding:5px;border-radius:4px;border:1px solid #9ca3af;background:#fff;color:#111}
+#aksiPanel{display:flex;flex-wrap:wrap;gap:6px}
+#simpan{background:var(--emas);color:#14213d}
+#batal,#reset{background:#34445e;color:#fff}
+#petunjuk{font-size:11px;color:#cbd5e1;margin-top:8px}
 </style>
 </head>
 <body>
 <div id="kartu">
   <div id="atas"><span id="hero">Gusion</span><span id="sesi">Menang 0  Kalah 0</span></div>
   <div id="bawah"><span id="mmr">2000</span><span id="delta"></span></div>
-  <div id="bar"><div id="isi" style="width: 80%;"></div></div>
+  <div id="bar"><div id="isi"></div></div>
   <div id="target">Target 2500, kurang 500</div>
 </div>
-
-<div id="panel">
-  <label>Nama hero <input id="iHero"></label>
-  <label>MMR sekarang <input id="iMmr" type="number"></label>
-  <label>Target MMR <input id="iTarget" type="number"></label>
-  <label>Poin saat menang <input id="iMenang" type="number"></label>
-  <label>Poin saat kalah <input id="iKalah" type="number"></label>
-  <button id="simpan">Simpan</button>
-  <button id="menang">Menang (W)</button>
-  <button id="kalah">Kalah (L)</button>
-  <button id="batal">Batalkan (Z)</button>
-  <button id="reset">Reset sesi (R)</button>
-  <p>Tekan E untuk buka/tutup panel ini.</p>
+<div id="kontrol">
+  <button id="menang" type="button">+ MENANG</button>
+  <button id="kalah" type="button">− KALAH</button>
+  <button id="bukaPanel" type="button" title="Pengaturan">⚙</button>
 </div>
-
+<div id="panel">
+  <label>Nama hero <input id="iHero" type="text"></label>
+  <label>MMR sekarang <input id="iMmr" type="number" min="0"></label>
+  <label>Target MMR <input id="iTarget" type="number" min="1"></label>
+  <label>Poin saat menang <input id="iMenang" type="number" min="0"></label>
+  <label>Poin saat kalah <input id="iKalah" type="number" min="0"></label>
+  <div id="aksiPanel">
+    <button id="simpan" type="button">SIMPAN</button>
+    <button id="batal" type="button">UNDO</button>
+    <button id="reset" type="button">RESET SESI</button>
+  </div>
+  <p id="petunjuk">Gunakan tombol di overlay untuk mengubah MMR. Klik ⚙ untuk menutup panel.</p>
+</div>
 <script>
-const KUNCI = 'overlay-mmr-mlbb';
-// Angka awal hanya contoh, ganti lewat panel (tekan E)
-let data = {hero:'Gusion', mmr:2000, target:2500, menang:15, kalah:12, w:0, l:0, riwayat:[]};
-try { Object.assign(data, JSON.parse(localStorage.getItem(KUNCI)) || {}); } catch(e) {}
-const $ = id => document.getElementById(id);
+const KUNCI='overlay-mmr-mlbb';
+let data={hero:'Gusion',mmr:2000,target:2500,menang:15,kalah:12,w:0,l:0,riwayat:[]};
+try{const tersimpan=JSON.parse(localStorage.getItem(KUNCI));if(tersimpan&&typeof tersimpan==='object')data={...data,...tersimpan};}catch(e){}
+const $=id=>document.getElementById(id);
 let timer;
-
 function tampilkan(){
-  $('hero').textContent = data.hero;
-  $('mmr').textContent = data.mmr;
-  $('sesi').textContent = `Menang ${data.w}  Kalah ${data.l}`;
-  const persen = data.target > 0 ? Math.min(100, Math.max(0, data.mmr / data.target * 100)) : 0;
-  $('isi').style.width = persen + '%';
-  const sisa = data.target - data.mmr;
-  $('target').textContent = sisa > 0 ? `Target ${data.target}, kurang ${sisa}` : `Target ${data.target} tercapai`;
+ $('hero').textContent=data.hero;$('mmr').textContent=data.mmr;$('sesi').textContent='Menang '+data.w+'  Kalah '+data.l;
+ const persen=data.target>0?Math.min(100,Math.max(0,data.mmr/data.target*100)):0;
+ $('isi').style.width=persen+'%';
+ const sisa=data.target-data.mmr;
+ $('target').textContent=sisa>0?'Target '+data.target+', kurang '+sisa:'Target '+data.target+' tercapai';
 }
 function isiForm(){
-  $('iHero').value = data.hero; $('iMmr').value = data.mmr; $('iTarget').value = data.target;
-  $('iMenang').value = data.menang; $('iKalah').value = data.kalah;
+ $('iHero').value=data.hero;$('iMmr').value=data.mmr;$('iTarget').value=data.target;
+ $('iMenang').value=data.menang;$('iKalah').value=data.kalah;
 }
-function simpan(){
-  try { localStorage.setItem(KUNCI, JSON.stringify(data)); } catch(e) {}
-  tampilkan(); isiForm();
+function simpanData(){
+ try{localStorage.setItem(KUNCI,JSON.stringify(data));}catch(e){}
+ tampilkan();isiForm();
 }
 function animasi(n){
-  const d = $('delta');
-  d.textContent = (n > 0 ? '+' : '') + n;
-  d.style.color = n > 0 ? 'var(--naik)' : 'var(--turun)';
-  d.classList.add('tampil');
-  clearTimeout(timer);
-  timer = setTimeout(() => d.classList.remove('tampil'), 4000);
+ const d=$('delta');d.textContent=(n>0?'+':'')+n;d.style.color=n>0?'var(--naik)':'var(--turun)';d.classList.add('tampil');
+ clearTimeout(timer);timer=setTimeout(()=>d.classList.remove('tampil'),3500);
 }
 function hasil(menang){
-  data.riwayat.push({mmr:data.mmr, w:data.w, l:data.l});
-  const n = menang ? data.menang : -data.kalah;
-  data.mmr = Math.max(0, data.mmr + n);
-  menang ? data.w++ : data.l++;
-  simpan(); animasi(n);
+ data.riwayat.push({mmr:data.mmr,w:data.w,l:data.l});
+ const n=menang?Number(data.menang):-Number(data.kalah);
+ data.mmr=Math.max(0,data.mmr+n);if(menang)data.w++;else data.l++;
+ simpanData();animasi(n);
 }
 function batal(){
-  const lama = data.riwayat.pop();
-  if (lama) { Object.assign(data, lama); simpan(); $('delta').classList.remove('tampil'); }
+ const lama=data.riwayat.pop();
+ if(lama){Object.assign(data,lama);simpanData();$('delta').classList.remove('tampil');}
 }
-function reset(){ data.w = 0; data.l = 0; data.riwayat = []; simpan(); }
-
-$('simpan').onclick = () => {
-  data.hero = $('iHero').value.trim() || data.hero;
-  for (const [id, k] of [['iMmr','mmr'],['iTarget','target'],['iMenang','menang'],['iKalah','kalah']])
-    if ($(id).value !== '') data[k] = Math.abs(Number($(id).value));
-  data.riwayat = [];
-  simpan();
-};
-$('menang').onclick = () => hasil(true);
-$('kalah').onclick = () => hasil(false);
-$('batal').onclick = batal;
-$('reset').onclick = reset;
-document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey) return;
-  const aksi = {w:() => hasil(true), l:() => hasil(false), z:batal, r:reset,
-                e:() => $('panel').classList.toggle('buka')}[e.key.toLowerCase()];
-  if (aksi) aksi();
+function reset(){data.w=0;data.l=0;data.riwayat=[];simpanData();}
+$('menang').addEventListener('click',()=>hasil(true));
+$('kalah').addEventListener('click',()=>hasil(false));
+$('bukaPanel').addEventListener('click',()=>$('panel').classList.toggle('buka'));
+$('simpan').addEventListener('click',()=>{
+ data.hero=$('iHero').value.trim()||data.hero;
+ for(const [id,k] of [['iMmr','mmr'],['iTarget','target'],['iMenang','menang'],['iKalah','kalah']]){
+  if($(id).value!=='')data[k]=Math.max(0,Number($(id).value));
+ }
+ data.riwayat=[];simpanData();
 });
-simpan();
+$('batal').addEventListener('click',batal);
+$('reset').addEventListener('click',reset);
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;
+ const aksi={w:()=>hasil(true),l:()=>hasil(false),z:batal,r:reset,e:()=>$('panel').classList.toggle('buka')}[e.key.toLowerCase()];
+ if(aksi)aksi();
+});
+simpanData();
 </script>
-
-
-</body></html>
+</body>
+</html>
