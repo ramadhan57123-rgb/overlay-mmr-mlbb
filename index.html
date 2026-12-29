@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<!-- saved from url=(0056)file:///C:/Users/Windows/Downloads/overlay-mmr-mlbb.html -->
+<html lang="id"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay MMR Hero MLBB</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
+:root{--latar:#14213d;--emas:#ffc43d;--teks:#fff;--naik:#4ade80;--turun:#ff5d6c}
+*{box-sizing:border-box;margin:0}
+body{background:transparent;color:var(--teks);font-family:'Chakra Petch',sans-serif;padding:10px}
+#kartu{position:relative;width:420px;background:var(--latar);border-left:8px solid var(--emas);padding:12px 16px;clip-path:polygon(0 0,100% 0,100% 75%,94% 100%,0 100%)}
+#atas,#bawah{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#hero{font-size:24px;font-weight:700}
+#sesi{font-size:15px}
+#mmr{font-size:52px;font-weight:700;color:var(--emas);font-variant-numeric:tabular-nums}
+#delta{font-size:24px;font-weight:700;opacity:0;transition:opacity .3s}
+#delta.tampil{opacity:1}
+#bar{height:8px;background:#ffffff2b;margin:4px 0}
+#isi{height:100%;width:0;background:var(--emas);transition:width .8s}
+#target{font-size:14px}
+#panel{display:none;width:420px;margin-top:10px;padding:12px;background:#222;font-size:14px}
+#panel.buka{display:block}
+label{display:flex;justify-content:space-between;margin-bottom:6px}
+input{width:200px;font:inherit;padding:3px}
+button{font:inherit;padding:5px 10px;margin:4px 4px 0 0;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="kartu">
+  <div id="atas"><span id="hero">Gusion</span><span id="sesi">Menang 0  Kalah 0</span></div>
+  <div id="bawah"><span id="mmr">2000</span><span id="delta"></span></div>
+  <div id="bar"><div id="isi" style="width: 80%;"></div></div>
+  <div id="target">Target 2500, kurang 500</div>
+</div>
+
+<div id="panel">
+  <label>Nama hero <input id="iHero"></label>
+  <label>MMR sekarang <input id="iMmr" type="number"></label>
+  <label>Target MMR <input id="iTarget" type="number"></label>
+  <label>Poin saat menang <input id="iMenang" type="number"></label>
+  <label>Poin saat kalah <input id="iKalah" type="number"></label>
+  <button id="simpan">Simpan</button>
+  <button id="menang">Menang (W)</button>
+  <button id="kalah">Kalah (L)</button>
+  <button id="batal">Batalkan (Z)</button>
+  <button id="reset">Reset sesi (R)</button>
+  <p>Tekan E untuk buka/tutup panel ini.</p>
+</div>
+
+<script>
+const KUNCI = 'overlay-mmr-mlbb';
+// Angka awal hanya contoh, ganti lewat panel (tekan E)
+let data = {hero:'Gusion', mmr:2000, target:2500, menang:15, kalah:12, w:0, l:0, riwayat:[]};
+try { Object.assign(data, JSON.parse(localStorage.getItem(KUNCI)) || {}); } catch(e) {}
+const $ = id => document.getElementById(id);
+let timer;
+
+function tampilkan(){
+  $('hero').textContent = data.hero;
+  $('mmr').textContent = data.mmr;
+  $('sesi').textContent = `Menang ${data.w}  Kalah ${data.l}`;
+  const persen = data.target > 0 ? Math.min(100, Math.max(0, data.mmr / data.target * 100)) : 0;
+  $('isi').style.width = persen + '%';
+  const sisa = data.target - data.mmr;
+  $('target').textContent = sisa > 0 ? `Target ${data.target}, kurang ${sisa}` : `Target ${data.target} tercapai`;
+}
+function isiForm(){
+  $('iHero').value = data.hero; $('iMmr').value = data.mmr; $('iTarget').value = data.target;
+  $('iMenang').value = data.menang; $('iKalah').value = data.kalah;
+}
+function simpan(){
+  try { localStorage.setItem(KUNCI, JSON.stringify(data)); } catch(e) {}
+  tampilkan(); isiForm();
+}
+function animasi(n){
+  const d = $('delta');
+  d.textContent = (n > 0 ? '+' : '') + n;
+  d.style.color = n > 0 ? 'var(--naik)' : 'var(--turun)';
+  d.classList.add('tampil');
+  clearTimeout(timer);
+  timer = setTimeout(() => d.classList.remove('tampil'), 4000);
+}
+function hasil(menang){
+  data.riwayat.push({mmr:data.mmr, w:data.w, l:data.l});
+  const n = menang ? data.menang : -data.kalah;
+  data.mmr = Math.max(0, data.mmr + n);
+  menang ? data.w++ : data.l++;
+  simpan(); animasi(n);
+}
+function batal(){
+  const lama = data.riwayat.pop();
+  if (lama) { Object.assign(data, lama); simpan(); $('delta').classList.remove('tampil'); }
+}
+function reset(){ data.w = 0; data.l = 0; data.riwayat = []; simpan(); }
+
+$('simpan').onclick = () => {
+  data.hero = $('iHero').value.trim() || data.hero;
+  for (const [id, k] of [['iMmr','mmr'],['iTarget','target'],['iMenang','menang'],['iKalah','kalah']])
+    if ($(id).value !== '') data[k] = Math.abs(Number($(id).value));
+  data.riwayat = [];
+  simpan();
+};
+$('menang').onclick = () => hasil(true);
+$('kalah').onclick = () => hasil(false);
+$('batal').onclick = batal;
+$('reset').onclick = reset;
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey) return;
+  const aksi = {w:() => hasil(true), l:() => hasil(false), z:batal, r:reset,
+                e:() => $('panel').classList.toggle('buka')}[e.key.toLowerCase()];
+  if (aksi) aksi();
+});
+simpan();
+</script>
+
+
+</body></html>
